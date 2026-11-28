@@ -260,7 +260,7 @@ let
         red(i)  = (i - 1) / max(nI - 1, 1)  
         blue(k) = (k - 1) / max(nF - 1, 1)   
 
-        # IJG standard luminance table
+        # luminance table
         T_LUM = [16  11  10  16  24  40  51  61
                  12  12  14  19  26  58  60  55
                  14  13  16  24  40  57  69  56
@@ -269,7 +269,7 @@ let
                  24  35  55  64  81 104 113  92
                  49  64  78  87 103 121 120 101
                  72  92  95  98 112 100 103  99]
-        alpha_to_Q(α) = α <= 1 ? 100 - 50α : 50 / α
+        alpha_to_Q(alpha) = alpha <= 1 ? 100 - 50*alpha : 50 / alpha
 
         xs, ys, cols = Float64[], Float64[], RGB{Float64}[]
         for i in train_ids
@@ -286,17 +286,14 @@ let
         end
 
         plt = scatter(xs, ys; markercolor = cols, markerstrokewidth = 0, label = false,
-                      xlabel = "true Q (100 = uncompressed)", ylabel = raw"$\hat{Q}$",
-                      title = "Estimated vs true JPEG quality",
-                      legend = :outerright, size = (900, 550))
-        plot!(plt, [40, 100], [40, 100]; color = :grey, ls = :dash, label = "y = x")
+                      xlabel = "true Q", ylabel = raw"$\hat{Q}$",
+                      title = "Estimated vs true JPEG quality")
+        plot!(plt, [40, 100], [40, 100];ls = :dash, label = "y = x")
         for i in train_ids
-                scatter!(plt, [NaN], [NaN]; markercolor = RGB(red(i), 0, 0), markerstrokewidth = 0,
-                         label = "train$(lpad(i, 2, '0'))")
+                scatter!(plt, [NaN], [NaN]; markercolor = RGB(red(i), 0, 0), markerstrokewidth = 0, label = "train$(lpad(i, 2, '0'))")
         end
         for (k, f) in enumerate(freqs)
-                scatter!(plt, [NaN], [NaN]; markercolor = RGB(0, 0, blue(k)), markerstrokewidth = 0,
-                         label = "(u,v) = $f")
+                scatter!(plt, [NaN], [NaN]; markercolor = RGB(0, 0, blue(k)), markerstrokewidth = 0,label = "(u,v) = $f")
         end
         plt
 end

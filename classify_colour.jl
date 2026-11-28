@@ -131,7 +131,7 @@ q_estimates = qhat.(images, 0, 1)
 
 # ╔═╡ e719cd99-09e5-489c-b18d-ba0272c566cb
 begin
-        # IJG luminance quantization table
+        # luminance quantization table
         const T_LUM = [16  11  10  16  24  40  51  61
                        12  12  14  19  26  58  60  55
                        14  13  16  24  40  57  69  56
@@ -141,7 +141,6 @@ begin
                        49  64  78  87 103 121 120 101
                        72  92  95  98 112 100 103  99]
 
-        # The table cjpeg -quality Q uses
         function qtable(Q)
                 S = Q < 50 ? 5000 ÷ Q : 200 - 2Q
                 clamp.((T_LUM .* S .+ 50) .÷ 100, 1, 255)
@@ -167,7 +166,7 @@ show(Q_est)
 # ╔═╡ 4e2d8c6f-ecc0-46bf-b677-a455078683cd
 
 begin
-        alpha_to_Q(α) = α <= 1 ? 100 - 50α : 50 / α
+        alpha_to_Q(alpha) = alpha <= 1 ? 100 - 50*alpha : 50 / alpha
 
         function Qstar(img; coefs = [(0,0), (0,1), (1,0), (1,1), (0,2), (2,0), (1,2), (2,1), (2,2)])
                 qs = [qhat(img, m, n) for (m, n) in coefs]
@@ -175,8 +174,8 @@ begin
                 # rel = qs .> 1
                 # any(rel) || return (Q = missing, per_coef = Float64[], spread = 0.0)  # all q̂ = 1 → never compressed
                 perQ = alpha_to_Q.(qs ./ ts)           
-                α̂ = sum(qs) / sum(ts)                  
-                (Q = alpha_to_Q(α̂), per_coef = perQ, spread = maximum(perQ) - minimum(perQ))
+                alpha_hat = sum(qs) / sum(ts)                  
+                (Q = alpha_to_Q(alpha_hat), per_coef = perQ, spread = maximum(perQ) - minimum(perQ))
         end
 end
 
@@ -228,10 +227,9 @@ let coef = (0, 1), K = 15
         k = round.(Int, cuv(img, m, n) ./ q)
         h = [count(==(j), k) for j in -K:K] ./ length(k)
         bar(-K:K, h; legend = false, linewidth = 0,
-            title = "colour$(lpad(i, 2, '0'))  q2=$q  score=$(round(peaks[(i, coef)].score, digits = 4))",
-            titlefontsize = 8, tickfontsize = 6)
+            title = "colour$(lpad(i, 2, '0'))  q2=$q  score=$(round(peaks[(i, coef)].score, digits = 4))")
     end
-    plot(ps...; layout = (5, 3), size = (1100, 1300),
+    plot(ps...; layout = (5, 3),
          plot_title = "Histogram of round(c$(m)$(n) / q2)")
 end
 
@@ -249,7 +247,7 @@ let K = 15
         end
         p
     end
-    plot(ps...; layout = (5, 3), size = (1100, 1300),
+    plot(ps...; layout = (5, 3),
          plot_title = "Histograms of round(c_uv / q2), all AC coefficients")
 end
 

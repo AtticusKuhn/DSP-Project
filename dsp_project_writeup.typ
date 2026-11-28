@@ -1,7 +1,7 @@
 #import "@preview/codelst:2.0.2": sourcecode
 
 #import "@preview/wordometer:0.1.5": word-count, total-words 
-#show: word-count
+#show: word-count.with(exclude: <no-wc>)
 #let argmax = $op("arg max", limits: #true)$
 Word count: #total-words / 4000
 
@@ -62,6 +62,20 @@ for f in "$in_dir"/train*.png; do
 done```],caption:[Bash script for generating the synthetic dataset]
 )<code:bash>
 
+=== Inverting the Decoder
+
+A key method upon which the other methods build is
+to invert the decoder, which is the final
+stage in the JPEG protocol. I implemented this
+inversion in @code:invert_decoder.
+
+#figure(
+    sourcecode[```julia
+blocks(x) = [x[i:i+7, j:j+7] for i in 1:8:8(size(x,1)÷8), j in 1:8:8(size(x,2)÷8)]
+block_is_good(b) = maximum(b) < 255 && minimum(b) > 0 && maximum(b) > minimum(b)
+coeffs(image, m, n) = [dct(blk .- 128)[m+1, n+1] for blk in blocks(image) if block_is_good(blk)]```],
+    caption:[Inverting the JPEG decoder]
+) <code:invert_decoder>
 
 === Estimating Compression from Cross-Boundary Differences
 
@@ -163,10 +177,8 @@ begin
 	B(m, n) = D(m)D(n)
 	G(x) = exp( - 6 * x^2)
 	function L(c, m, n, q)                     
-        b = B(m, n)
-        K = div(b, q)
-        sum(log(sum(G(y - round(y/q)*q - k*q) for k in -K:K))  
-            for y in c) + length(c) * log(q)                                    # + N log q
+        K = div(B(m, n), q)
+        sum(log(sum(G(y - div(y,q)*q - k*q) for k in -K:K)) for y in c) + length(c) * log(q)
 	end
 	qhat(image, m, n) = (c = coeffs(image, m, n); argmax(q -> L(c, m, n, q), 1:60))
 end
@@ -384,6 +396,11 @@ section.
     caption: [Histograms of the requantised coefficients for each colour test image (converted to greyscale).],
 ) <fig:hist-coloured>
 
+== Limitations/Future Work
+
+In this work, I did not analyse chroma subsampling
+(4:4:4 vs 4:2:0), and I did not estimate the $Q_1$ in
+the case of double-compressed images.
 
 == Final Conclusions
 #figure(
@@ -424,6 +441,10 @@ section.
   ),
     caption: [Final compression-history verdict for each test image.],
 ) <tab:final>
-
-
+#[
+= Appendix 
+== AI Use Declaration
+I used the AI models Claude Opus 5.5 (Medium). and GPT Sol 6.2 (Medium) in order to ask clarifying questions about the papers, and I also asked for feedback on an early draft of this report.
+All prose and all code in this report was written by the author.
 #bibliography("bib.bib")
+] <no-wc>

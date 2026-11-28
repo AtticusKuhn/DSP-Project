@@ -22,7 +22,6 @@ end
 # ╔═╡ 7a1aaf6b-3d2a-49da-a106-44ec83ec1b2d
 # Note: This code was adapted from https://discourse.julialang.org/t/get-dct-coefficients-of-jpeg-image/64640/5
 begin
-	# quantized DCT coefficients via libjpeg's jpeg_read_coefficients
 	function read_dct(path)
 		L = JpegTurbo.LibJpeg
 		data = read(path)
