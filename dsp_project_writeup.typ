@@ -245,6 +245,35 @@ spikes in the Laplacian envelope. These spikes are visible in @fig:d-vs-s-hist.
 I analysed the histograms of the test images by visual inspection. At first, I attempted to develop
 a "spikiness/smoothness" metric to quantitatively discriminate between single and
 double compression; however, visual inspection proved more reliable.
+The rule I used was that any images which had
+smoothly-decaying histograms were ruled to be
+single-compressed, whereas images with
+periodic spikes in histograms (equivalently:
+any jaggedness in the FFT of the histogram) were
+ruled to be double-compressed.
+I used @code:histogram to generate the images of
+the histograms.
+
+
+#figure(
+    sourcecode[```julia
+let coef = (0, 1), K = 15
+    m, n = coef
+    ps = map(enumerate(images)) do (i, img)
+        q = qhat(img, m, n)
+        k = round.(Int, cuv(img, m, n) ./ q)
+        h = [count(==(j), k) for j in -K:K] ./ length(k)
+        bar(-K:K, h; legend = false, linewidth = 0,
+            title = "colour$(lpad(i, 2, '0'))  q2=$q  score=$(round(peaks[(i, coef)].score, digits = 4))")
+    end
+    plot(ps...; layout = (5, 3),
+         plot_title = "Histogram of round(c$(m)$(n) / q2)")
+end
+```],
+    caption:[Converting colour images to greyscale.]
+) <code:histogram>
+
+
 
 
 
@@ -332,9 +361,20 @@ understanding of the DCT coefficients, as can be seen in
 
 I converted the `./dataset/colourNN.png` images into greyscale (via
 RGB $arrow.r$ YCbCr coordinate conversion) and
-ran the same greyscale analysis on them. Thus, I will
+ran the same greyscale analysis on them. I did this using @code:greyscale. Thus, I will
 not repeat the same explanation as in the greyscale
 section.
+
+
+#figure(
+    sourcecode[```julia
+
+images = [Float64.(rawview(channelview(Gray.(load("./dataset/colour$(lpad(q, 2, '0')).png"))))) for q in 1:15]
+```],
+    caption:[Converting colour images to greyscale.]
+) <code:greyscale>
+
+
 
 #figure(
   table(
@@ -390,6 +430,10 @@ section.
     caption: [Estimated JPEG quality factor $Q$ for each colour test image (converted to greyscale). Images marked \* were ruled uncompressed.],
 ) <tab:q-estimate-colour>
 
+In @tab:q-estimate-colour, I observe large
+spread in the esimates of $Q$ for colour06 and
+colour13. This spread undermines the reliability
+of the verdicts for those two images.
 
 #figure(
     image("double_compression_histogram_colour.svg", width: 100%),
@@ -401,6 +445,9 @@ section.
 In this work, I did not analyse chroma subsampling
 (4:4:4 vs 4:2:0), and I did not estimate the $Q_1$ in
 the case of double-compressed images.
+
+I did not develop a spikiness-vs-smoothness metric, and I did not
+do a precision/recall evaluation of the Popescu technique.
 
 == Final Conclusions
 #figure(
@@ -444,7 +491,7 @@ the case of double-compressed images.
 #[
 = Appendix 
 == AI Use Declaration
-I used the AI models Claude Opus 5.5 (Medium). and GPT Sol 6.2 (Medium) in order to ask clarifying questions about the papers, and I also asked for feedback on an early draft of this report.
+I used the AI models Claude Opus 5.5 (Medium) and GPT Sol 6.2 (Medium) in order to ask clarifying questions about the papers, and I also asked for feedback on an early draft of this report.
 All prose and all code in this report was written by the author.
 #bibliography("bib.bib")
 ] <no-wc>
