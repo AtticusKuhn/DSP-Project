@@ -164,7 +164,7 @@ factor in JPEG compression.
 
 Their method uses the following formula, which I implemented in @code:qhat.
 
-$ r(i,s,m,n,q) = floor.l (Y(i)[m, n][s]) / q floor.r $
+// $ r(i,s,m,n,q) = floor.l (Y(i)[m, n][s]) / q floor.r $
 $ G(x) = e^(-6 x^2) $
 $ L(c,m, n, q) = sum_(y in c) log(sum_(k = -K)^K G(y - floor.l y / q floor.r q + k q)) + |c| log(q)  $
 $ hat(q)(i, m, n) = argmax_(q) L("coeffs"(i, m, n), m, n, q) $
@@ -172,7 +172,6 @@ $ hat(q)(i, m, n) = argmax_(q) L("coeffs"(i, m, n), m, n, q) $
 #figure(
     sourcecode[```julia
 begin
-	r(image,s ,m, n, q) = round(Y(image)[m,n][s] / q)
 	D(m) = m == 0 || m == 4 ? 2 : m == 2 || m == 6 ? 2cos(pi/4) : 2cos(pi/8)cos(pi/8)
 	B(m, n) = D(m)D(n)
 	G(x) = exp( - 6 * x^2)
@@ -222,6 +221,9 @@ In @tab:q-estimate, I estimate $Q$ (or $Q_2$ in the case of a double-compressed 
     caption: [Estimated JPEG quality factor $Q$ for each greyscale test image. Images marked \* were ruled uncompressed.],
 ) <tab:q-estimate>
 
+In @tab:q-estimate, uncompressed images are measured
+to have a $hat(Q) = 96.2$ due to a limitation of the technique. We can exclude these spurious measurements using @tab:cross-boundary.
+
 === Single vs Double Compression
 
 Popescu gives a characterisation of certain features associated with double-compressed JPEGs, as opposed
@@ -264,13 +266,13 @@ let coef = (0, 1), K = 15
         k = round.(Int, cuv(img, m, n) ./ q)
         h = [count(==(j), k) for j in -K:K] ./ length(k)
         bar(-K:K, h; legend = false, linewidth = 0,
-            title = "colour$(lpad(i, 2, '0'))  q2=$q  score=$(round(peaks[(i, coef)].score, digits = 4))")
+            title = "grey$(lpad(i, 2, '0'))  q2=$q  score=$(round(peaks[(i, coef)].score, digits = 4))")
     end
     plot(ps...; layout = (5, 3),
          plot_title = "Histogram of round(c$(m)$(n) / q2)")
 end
 ```],
-    caption:[Converting colour images to greyscale.]
+    caption:[Julia code for creating a histogram of coefficients]
 ) <code:histogram>
 
 
@@ -349,7 +351,10 @@ quality factor to within $plus.minus 1$.
 
 Looking at the original JPEG gives us a more accurate
 understanding of the DCT coefficients, as can be seen in
-@fig:rjpeg_pf.
+@fig:rjpeg_pf. Having the exact coefficients
+allows us to clarify `grey15`, which is an ambiguous
+case. The small spike in the FFT suggests that
+`grey15` is double-compressed.
 
 #figure(
   image("rjpeg_pf_spectrum.svg", width: 100%),
@@ -363,7 +368,11 @@ I converted the `./dataset/colourNN.png` images into greyscale (via
 RGB $arrow.r$ YCbCr coordinate conversion) and
 ran the same greyscale analysis on them. I did this using @code:greyscale. Thus, I will
 not repeat the same explanation as in the greyscale
-section.
+section. The greyscale conversion does not immediately
+justify why the same techniques that worked on
+greyscale ought to work on coloured images (and @tab:q-estimate-colour reveals some limitations),
+however, this conversion allows for early results, and
+the coloured images aspect was an optional extension.
 
 
 #figure(
